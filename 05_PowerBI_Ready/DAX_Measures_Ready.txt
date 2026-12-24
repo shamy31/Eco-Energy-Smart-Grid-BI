@@ -1,0 +1,83 @@
+// ============================================================
+// Ready-to-Use DAX Measures for Power BI (Eco Energy Project)
+// Table names match PowerBI_Star_Schema_Master.xlsx exactly
+// ============================================================
+
+// --- 1. Energy & Load KPIs ---
+Total Base Load (kWh) = SUM(Fact_Hourly_Energy[Base_Load_kWh])
+
+Total Optimized Load (kWh) = SUM(Fact_Hourly_Energy[Opt_Load_kWh])
+
+Total Solar PV Generated (kWh) = SUM(Fact_Hourly_Energy[Gross_PV_Generation_kWh])
+
+Solar Self-Consumed Baseline (kWh) =
+CALCULATE(
+    SUM(Fact_Hourly_Energy[Base_Solar_to_Load_kWh]),
+    Fact_Hourly_Energy[Base_Solar_to_Load_kWh] > 0
+)
+
+Solar Self-Consumed Optimized (kWh) =
+CALCULATE(
+    SUM(Fact_Hourly_Energy[Opt_Solar_Used_kWh]),
+    Fact_Hourly_Energy[Opt_Solar_Used_kWh] > 0
+)
+
+Solar Self-Consumption % (Baseline) =
+DIVIDE([Solar Self-Consumed Baseline (kWh)], [Total Solar PV Generated (kWh)], 0)
+
+Solar Self-Consumption % (PuLP Opt) =
+DIVIDE([Solar Self-Consumed Optimized (kWh)], [Total Solar PV Generated (kWh)], 0)
+
+Grid Import Reduction (kWh) =
+SUM(Fact_Hourly_Energy[Base_Grid_Import_kWh]) - SUM(Fact_Hourly_Energy[Opt_Grid_Import_kWh])
+
+BESS Total Discharged (kWh) = SUM(Fact_Hourly_Energy[BESS_Discharge_kWh])
+
+Avg BESS SoC (%) = AVERAGE(Fact_Hourly_Energy[BESS_SoC_Pct])
+
+// --- 2. Peak Demand & Shaving KPIs ---
+Peak Demand Without System (kW) = MAX(Fact_Monthly_Savings[Demand_Peak_No_System_kW])
+
+Peak Demand With PV (kW) = MAX(Fact_Monthly_Savings[Demand_Peak_With_PV_kW])
+
+Peak Demand PuLP Optimized (kW) = MAX(Fact_Monthly_Savings[Demand_Peak_PuLP_Opt_kW])
+
+Peak Shaving % (vs Grid Only) =
+DIVIDE(
+    [Peak Demand Without System (kW)] - [Peak Demand PuLP Optimized (kW)],
+    [Peak Demand Without System (kW)],
+    0
+)
+
+// --- 3. Financial & 25-Year ROI KPIs ---
+Year 1 Bill Grid Only ($) = SUM(Fact_Monthly_Savings[Bill_Without_System_USD])
+
+Year 1 Bill PV Baseline ($) = SUM(Fact_Monthly_Savings[Bill_With_PV_Baseline_USD])
+
+Year 1 Bill PuLP Optimized ($) = SUM(Fact_Monthly_Savings[Bill_With_PV_BESS_PuLP_USD])
+
+Year 1 Savings PuLP ($) = SUM(Fact_Monthly_Savings[Savings_PuLP_Optimized_USD])
+
+Year 1 Bill Reduction % =
+DIVIDE([Year 1 Savings PuLP ($)], [Year 1 Bill Grid Only ($)], 0)
+
+25-Year Cumulative Savings PuLP ($) = SUM(Fact_25Year_Savings[Net_Savings_PuLP_Optimized_USD])
+
+25-Year Final Cumulative Cash Flow ($) =
+CALCULATE(
+    MAX(Fact_Cash_Flow[Cumulative_Cash_Flow_PuLP_Opt_USD]),
+    Fact_Cash_Flow[Year_Index] = 25
+)
+
+// --- 4. ML Forecast Accuracy KPIs ---
+ML Load MAE (kWh) =
+AVERAGEX(
+    Fact_Hourly_Energy,
+    ABS(Fact_Hourly_Energy[Base_Load_kWh] - Fact_Hourly_Energy[ML_Predicted_Load_kWh])
+)
+
+ML PV MAE (kWh) =
+AVERAGEX(
+    Fact_Hourly_Energy,
+    ABS(Fact_Hourly_Energy[Gross_PV_Generation_kWh] - Fact_Hourly_Energy[ML_Predicted_PV_kWh])
+)
